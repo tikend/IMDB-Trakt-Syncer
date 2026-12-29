@@ -143,6 +143,54 @@ def prompt_sync_ratings():
 
     return sync_ratings_value
 
+def prompt_skip_episode_ratings_on_imdb():
+    """
+    Prompts the user to choose whether episode ratings are sent to IMDB and updates the credentials file accordingly.
+    """
+    # Define the file path
+    here = os.path.abspath(os.path.dirname(__file__))
+    file_path = os.path.join(here, 'credentials.txt')
+
+    # Initialize credentials dictionary
+    credentials = {}
+
+    # Load existing credentials if the file exists
+    try:
+        with open(file_path, 'r', encoding='utf-8') as file:
+            credentials = json.load(file)
+    except FileNotFoundError:
+        # Log the error if the file is missing, continue with an empty credentials dictionary
+        logging.error("Credentials file not found.", exc_info=True)
+
+    # Check if the skip_episode_ratings_on_imdb value is already set and valid
+    skip_episodes_value = credentials.get('skip_episode_ratings_on_imdb')
+    if skip_episodes_value is not None and skip_episodes_value != "empty":
+        return skip_episodes_value
+
+    # Prompt the user until a valid input is received
+    print("IMDB has no bulk import, so each rating needs its own page load. Thousands of episodes can take many hours.")
+    while True:
+        user_input = input("Do you want to skip episode ratings when adding ratings to IMDB? (y/n): ").strip().lower()
+        if user_input == 'y':
+            skip_episodes_value = True
+            break
+        elif user_input == 'n':
+            skip_episodes_value = False
+            break
+        else:
+            print("Invalid input. Please enter 'y' or 'n'.")
+
+    # Update the skip_episode_ratings_on_imdb value and write back to the file
+    credentials['skip_episode_ratings_on_imdb'] = skip_episodes_value
+    try:
+        with open(file_path, 'w', encoding='utf-8') as file:
+            json.dump(credentials, file, indent=4, separators=(', ', ': '))
+    except IOError as e:
+        # Log any errors during file write operation
+        logging.error("Failed to write to credentials file.", exc_info=True)
+
+    return skip_episodes_value
+
 def prompt_sync_watchlist():
     """
     Prompts the user to sync their watchlist if not already configured in credentials.txt.

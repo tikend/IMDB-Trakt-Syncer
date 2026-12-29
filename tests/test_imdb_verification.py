@@ -68,6 +68,7 @@ class ImdbVerificationTest(unittest.TestCase):
                 success, status, text = self.load((CHALLENGE_LOADING, 3), (challenge, 60), (HOMEPAGE, 0))
                 self.assertEqual((success, status), (True, 200))
                 self.assertIn("Complete the", text)
+                self.assertIn("Verification passed", text)
 
     def test_check_that_passes_by_itself_does_not_ask_the_user(self):
         success, status, text = self.load((CHALLENGE_LOADING, 3), (HOMEPAGE, 0))

@@ -237,6 +237,7 @@ def get_page_with_retries(url, driver, wait, total_wait_time=180, initial_wait_t
                 if not verification_finished(driver, VERIFICATION_TIMEOUT_SECONDS):
                     print("   - IMDb verification was not completed. Run the script again and complete the challenge in Chrome.")
                     return False, None, driver.current_url, driver, wait
+                print("   - Verification passed. Continuing; leave the Chrome window open until the sync finishes.")
 
                 if getattr(driver, '_syncer_minimize_after_verification', False):
                     driver.minimize_window()
@@ -551,6 +552,14 @@ def filter_out_mismatched_items(trakt_list, IMDB_list):
 
     return filtered_trakt_list, filtered_IMDB_list
     
+def imdb_rating_action(existing_rating, wanted_rating, trakt_is_newer):
+    """Decide what to do with a title on IMDB: 'rate' it, or leave it because it is the 'same' or to 'keep' it."""
+    if existing_rating == wanted_rating:
+        return "same"
+    if existing_rating is None or trakt_is_newer:
+        return "rate"
+    return "keep"
+
 def filter_items(source_list, target_list, key="IMDB_ID"):
     """
     Filters items from the target_list that are not already present in the source_list based on a key.
@@ -649,6 +658,9 @@ def remove_duplicates_by_imdb_id(watched_content):
 
     return list(seen.values())
     
+def remove_episodes(items):
+    return [item for item in items if item['Type'] != 'episode']
+
 # Function to remove items with Type 'show'
 def remove_shows(watched_content):
     filtered_content = []

@@ -8,6 +8,8 @@
 > - Chrome runs in a visible window, because IMDb blocks hidden Chrome. If IMDb asks for human verification, complete it there within five minutes. Scheduled runs need you to be signed in to the desktop.
 > - All pages of the Trakt watchlist and ratings are read, not just the first.
 > - `mark_rated_as_watched` no longer syncs the full watch history (PR #226).
+> - Short films are recognized, and a different rating already on IMDb is kept unless the Trakt rating is known to be newer.
+> - `skip_episode_ratings_on_imdb` in `credentials.txt` skips episodes when adding ratings to IMDb, because each rating needs its own page load.
 > - IMDb items without a date are accepted (PR #216); check-ins are sent to Trakt with an `unknown` watch date.
 
 This Python script syncs user watchlist, ratings, reviews and watch history for Movies, TV Shows and Episodes both ways between [Trakt](https://trakt.tv/) and [IMDB](https://imdb.com/). Existing items will not be overwritten. Ratings, watchlist, comment/review & watch history sync are all optional. The user will be prompted to enter their settings and credentials on first run.

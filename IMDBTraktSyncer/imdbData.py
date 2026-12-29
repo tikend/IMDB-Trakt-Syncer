@@ -273,7 +273,7 @@ def get_imdb_watchlist(driver, wait, directory):
                     media_type = "show"
                 elif media_type == "TV Episode":
                     media_type = "episode"
-                elif media_type in ["Movie", "TV Special", "TV Movie", "TV Short", "Video"]:
+                elif media_type in ["Movie", "TV Special", "TV Movie", "TV Short", "Short", "Video"]:
                     media_type = "movie"
                 else:
                     media_type = "unknown"
@@ -350,7 +350,7 @@ def get_imdb_ratings(driver, wait, directory):
                     media_type = "show"
                 elif media_type == "TV Episode":
                     media_type = "episode"
-                elif media_type in ["Movie", "TV Special", "TV Movie", "TV Short", "Video"]:
+                elif media_type in ["Movie", "TV Special", "TV Movie", "TV Short", "Short", "Video"]:
                     media_type = "movie"
                 else:
                     media_type = "unknown"
@@ -426,7 +426,7 @@ def get_imdb_checkins(driver, wait, directory):
                     media_type = "show"
                 elif media_type == "TV Episode":
                     media_type = "episode"
-                elif media_type in ["Movie", "TV Special", "TV Movie", "TV Short", "Video"]:
+                elif media_type in ["Movie", "TV Special", "TV Movie", "TV Short", "Short", "Video"]:
                     media_type = "movie"
                 else:
                     media_type = "unknown"

@@ -71,6 +71,7 @@ def main():
             _, _, _, _, imdb_username, imdb_password = VC.prompt_get_credentials()
             sync_watchlist_value = VC.prompt_sync_watchlist()
             sync_ratings_value = VC.prompt_sync_ratings()
+            skip_episode_ratings_value = VC.prompt_skip_episode_ratings_on_imdb() if sync_ratings_value else False
             remove_watched_from_watchlists_value = VC.prompt_remove_watched_from_watchlists()
             sync_reviews_value = VC.prompt_sync_reviews()
             sync_watch_history_value = VC.prompt_sync_watch_history()
@@ -154,6 +155,7 @@ def main():
                 print("Successfully signed in to IMDB")
             except TimeoutException:
                 # Not signed in from previous session, proceed with sign in logic
+                print("Signing in to IMDB. Leave the Chrome window open...")
                 time.sleep(2)
                 
                 # Load sign in page
@@ -413,6 +415,8 @@ def main():
 
             # Update ratings_to_set
             imdb_ratings_to_set.extend(imdb_ratings_to_update)
+            if skip_episode_ratings_value:
+                imdb_ratings_to_set = EH.remove_episodes(imdb_ratings_to_set)
             trakt_ratings_to_set.extend(trakt_ratings_to_update)
             
             # Filter out setting review IMDB where the comment length is less than 600 characters
@@ -760,12 +764,15 @@ def main():
                                 except NoSuchElementException:
                                     existing_rating = None
                                 except ValueError as e:
-                                    error_message = f'There was a ValueError when attempting to get existing rating for for this item {item["Type"]}. See error log for details. Script will still attempt to rate this {item["Type"]}. : ({i} of {len(imdb_ratings_to_set)}) {episode_title}{item["Title"]}{year_str}: {item["Rating"]}/10 on IMDB ({item["IMDB_ID"]})'
+                                    error_message = f'There was a ValueError when attempting to get existing rating for for this item {item["Type"]}. See error log for details. The rating on IMDB will be left as it is: ({i} of {len(imdb_ratings_to_set)}) {episode_title}{item["Title"]}{year_str}: {item["Rating"]}/10 on IMDB ({item["IMDB_ID"]})'
                                     print(error_message)
-                                    existing_rating = None
+                                    existing_rating = '?'
                                     EL.logger.error(error_message, exc_info=True)
                                     
-                                if existing_rating != item["Rating"]:
+                                rating_action = EH.imdb_rating_action(existing_rating, item["Rating"], item in imdb_ratings_to_update)
+                                if rating_action == "keep":
+                                    print(f' - Kept different rating on IMDB for this {item["Type"]}: ({i} of {len(imdb_ratings_to_set)}) {episode_title}{item["Title"]}{year_str}: IMDB {existing_rating}/10, Trakt {item["Rating"]}/10 ({item["IMDB_ID"]})')
+                                elif rating_action == "rate":
                                     button = driver.find_element(By.CSS_SELECTOR, '[data-testid="hero-rating-bar__user-rating"] button.ipc-btn')
                                     driver.execute_script("arguments[0].click();", button)
                                     rating_option_element = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, f'button[aria-label="Rate {item["Rating"]}"]')))
