@@ -11,6 +11,23 @@ def remove_slashes(string):
     string = string.replace('/', '') if string is not None else None
     return string
 
+TRAKT_PAGE_SIZE = 250  # The most Trakt returns per page; larger values are silently clamped
+
+def get_all_trakt_pages(url):
+    """Return the items from every page, or raise so a partial list is never synced."""
+    items = []
+    page = 1
+    total_pages = 1
+    while page <= total_pages:
+        response = EH.make_trakt_request(url, params={'page': page, 'limit': TRAKT_PAGE_SIZE})
+        if response is None or response.status_code != 200:
+            status = response.status_code if response is not None else 'no response'
+            raise RuntimeError(f"Could not read page {page} of {url} from Trakt ({status}). Sync stopped.")
+        items.extend(response.json())
+        total_pages = int(response.headers.get('X-Pagination-Page-Count', 1))
+        page += 1
+    return items
+
 def get_trakt_encoded_username():
     # Process Trakt Ratings and Comments
     response = EH.make_trakt_request('https://api.trakt.tv/users/me')
@@ -21,8 +38,7 @@ def get_trakt_encoded_username():
     
 def get_trakt_watchlist(encoded_username):
     # Get Trakt Watchlist Items
-    response = EH.make_trakt_request(f'https://api.trakt.tv/users/{encoded_username}/watchlist?sort=added,asc')
-    json_data = json.loads(response.text)
+    json_data = get_all_trakt_pages(f'https://api.trakt.tv/users/{encoded_username}/watchlist?sort=added,asc')
 
     trakt_watchlist = []
 
@@ -53,8 +69,7 @@ def get_trakt_watchlist(encoded_username):
 
 def get_trakt_ratings(encoded_username):  
     # Get Trakt Ratings
-    response = EH.make_trakt_request(f'https://api.trakt.tv/users/{encoded_username}/ratings?sort=newest')
-    json_data = json.loads(response.text)
+    json_data = get_all_trakt_pages(f'https://api.trakt.tv/users/{encoded_username}/ratings?sort=newest')
 
     movie_ratings = []
     show_ratings = []

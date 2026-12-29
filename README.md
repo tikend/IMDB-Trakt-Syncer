@@ -1,19 +1,30 @@
 # IMDB-Trakt-Syncer
+
+> **This is a personal fork** of [RileyXX/IMDB-Trakt-Syncer](https://github.com/RileyXX/IMDB-Trakt-Syncer), repaired for the 2026 Trakt and IMDb changes. It is not on PyPI: `pip install IMDBTraktSyncer` installs the original, not this version.
+>
+> Changes since 3.6.9:
+> - Trakt sign-in uses a device code on `auth.trakt.tv` (based on upstream PR #228).
+> - IMDb exports work with the new Actions menu, and the sync stops if a list cannot be read (PR #228). An IMDb list that is really empty also stops the sync for now.
+> - If IMDb asks for human verification, a Chrome window opens so you can complete it (PR #228).
+> - All pages of the Trakt watchlist and ratings are read, not just the first.
+> - `mark_rated_as_watched` no longer syncs the full watch history (PR #226).
+> - IMDb items without a date are accepted (PR #216); check-ins are sent to Trakt with an `unknown` watch date.
+
 This Python script syncs user watchlist, ratings, reviews and watch history for Movies, TV Shows and Episodes both ways between [Trakt](https://trakt.tv/) and [IMDB](https://imdb.com/). Existing items will not be overwritten. Ratings, watchlist, comment/review & watch history sync are all optional. The user will be prompted to enter their settings and credentials on first run.
 
-The script is compatible with operating systems that support Python (v3.6 or later) and Chromedriver (Windows, Linux and Mac). If you're interested in syncing ratings between Trakt, Plex, IMDB, and TMDB, I recommend the following projects: [PlexTraktSync](https://github.com/Taxel/PlexTraktSync), [IMDB-Trakt-Syncer](https://github.com/RileyXX/IMDB-Trakt-Syncer), and [TMDB-Trakt-Syncer](https://github.com/RileyXX/TMDB-Trakt-Syncer). See below for my other [recommended projects](https://github.com/RileyXX/IMDB-Trakt-Syncer?tab=readme-ov-file#other-recommended-projects).
+The script is compatible with operating systems that support Python (v3.9 or later) and Chromedriver (Windows, Linux and Mac). If you're interested in syncing ratings between Trakt, Plex, IMDB, and TMDB, I recommend the following projects: [PlexTraktSync](https://github.com/Taxel/PlexTraktSync), [IMDB-Trakt-Syncer](https://github.com/RileyXX/IMDB-Trakt-Syncer), and [TMDB-Trakt-Syncer](https://github.com/RileyXX/TMDB-Trakt-Syncer). See below for my other [recommended projects](https://github.com/RileyXX/IMDB-Trakt-Syncer?tab=readme-ov-file#other-recommended-projects).
 
 ## Installation Instructions
-1. Install [Python](https://www.python.org/downloads/) (v3.6 or later). During Python installation, tick the box for adding Python to your PATH variable. _If Python is already installed, you can skip this step._
-2. Install the script by executing `python -m pip install IMDBTraktSyncer` in command line.
-3. Login to [Trakt](https://trakt.tv/oauth/applications) and create a new API application named `IMDBTraktSyncer`. In the "Redirect uri" field, enter `urn:ietf:wg:oauth:2.0:oob`, then save the application.
+1. Install [Python](https://www.python.org/downloads/) (v3.9 or later). During Python installation, tick the box for adding Python to your PATH variable. _If Python is already installed, you can skip this step._
+2. Install the script by executing `python -m pip install git+https://github.com/tikend/IMDB-Trakt-Syncer.git` in command line.
+3. Open [Trakt My Apps](https://developer.trakt.tv/apps), link your GitHub account (Trakt requires this for every app from January 1, 2027), and create a new API application named `IMDBTraktSyncer`. In the "Redirect uri" field, enter `urn:ietf:wg:oauth:2.0:oob`, then save the application.
 4. Run the script by executing `IMDBTraktSyncer` in the command line.
 5. Follow the prompts during the first run. You will need to enter your Trakt `client ID` and `client secret` from step 3, as well as your IMDB `username` and `password`. Please note that these details are saved insecurely as `credentials.txt` in the same folder as the script. It is recommended to change your IMDB password to something unique beforehand.
 6. Setup is complete. The script will continue running and syncing your ratings. You can monitor its progress in the command line. See below for [setting up automation](https://github.com/RileyXX/IMDB-Trakt-Syncer?tab=readme-ov-file#for-setting-up-automation-see-the-following-wiki-pages).
 
 ## Installing the Script:
 ```
-python -m pip install IMDBTraktSyncer
+python -m pip install git+https://github.com/tikend/IMDB-Trakt-Syncer.git
 ```
 _Run in your operating system's native command line._
 ## Running the Script:
@@ -23,7 +34,7 @@ IMDBTraktSyncer
 _Run in your operating system's native command line._
 ## Updating the Script:
 ```
-python -m pip install IMDBTraktSyncer --upgrade
+python -m pip install --upgrade git+https://github.com/tikend/IMDB-Trakt-Syncer.git
 ```
 _Run in your operating system's native command line._
 ## Uninstalling the Script:
@@ -33,9 +44,9 @@ IMDBTraktSyncer --uninstall
 _Clears cached browsers and drivers before uninstalling. Run in your operating system's native command line._
 ## Installing a Specific Version:
 ```
-python -m pip install IMDBTraktSyncer==VERSION_NUMBER
+python -m pip install git+https://github.com/tikend/IMDB-Trakt-Syncer.git@COMMIT_OR_TAG
 ```
-_Replace `VERSION_NUMBER` with your [desired version](https://github.com/RileyXX/IMDB-Trakt-Syncer/releases) (e.g. 3.1.0) and run in your operating system's native command line._
+_Replace `COMMIT_OR_TAG` with a commit or tag from this repository and run in your operating system's native command line._
 ## Performing a Clean Uninstall:
 ```
 IMDBTraktSyncer --clean-uninstall
@@ -91,10 +102,10 @@ IMDBTraktSyncer --clear-user-data --clear-cache
 ```
 
 ## Alternative Manual Installation Method (without pip install)
-1. Install [Python](https://www.python.org/downloads/) (v3.6 or later). During Python installation, tick the box for adding Python to your PATH variable.  _If Python is already installed, you can skip this step._
-2. Download the latest `.zip` directly from GitHub [here](https://github.com/RileyXX/IMDB-Trakt-Syncer/archive/refs/heads/main.zip) and extract it to the desired directory.
+1. Install [Python](https://www.python.org/downloads/) (v3.9 or later). During Python installation, tick the box for adding Python to your PATH variable.  _If Python is already installed, you can skip this step._
+2. Download the latest `.zip` directly from GitHub [here](https://github.com/tikend/IMDB-Trakt-Syncer/archive/refs/heads/main.zip) and extract it to the desired directory.
 3. Open your operating systems native command line interface, use it to navigate to the extracted folder and run `python -m pip install requirements.txt`.
-4. Login to [Trakt](https://trakt.tv/oauth/applications) and create a new API application named `IMDBTraktSyncer`. In the "Redirect uri" field, enter `urn:ietf:wg:oauth:2.0:oob`, then save the application.
+4. Open [Trakt My Apps](https://developer.trakt.tv/apps), link your GitHub account (Trakt requires this for every app from January 1, 2027), and create a new API application named `IMDBTraktSyncer`. In the "Redirect uri" field, enter `urn:ietf:wg:oauth:2.0:oob`, then save the application.
 5. Run `IMDBTraktSyncer.py` or open the terminal and navigate to the folder where `IMDBTraktSyncer.py` is located. Run `IMDBTraktSyncer.py` in the terminal.
 6. Follow the prompts during the first run. You will need to enter your Trakt `client ID` and `client secret` from step 3, as well as your IMDB `username` and `password`. Please note that these details are saved insecurely as `credentials.txt` in the same folder as the script. It is recommended to change your IMDB password to something unique beforehand.
 7. Setup is complete. The script will continue running and syncing your ratings. You can monitor its progress in the command line. See below for [setting up automation](https://github.com/RileyXX/IMDB-Trakt-Syncer#for-setting-up-automation-see-the-following-wiki-pages).
@@ -110,6 +121,12 @@ IMDBTraktSyncer --clear-user-data --clear-cache
 - If any of your details change (passwords, logins, API keys, etc.), simply run `IMDBTraktSyncer --clear-user-data` to reset your credentials. Alternatively, open `credentials.txt`, modify your details, save it and then run the script again. You can also simply delete `credentials.txt` to reset the script and it will prompt you to enter your new details on the next run.
 - If IMDB requires a captcha on login, and you see "Not signed in" appear in the script, the captcha is likely the cause. To fix this, navigate to the IMDB website in your browser (preferably Chrome) from the same computer. If you're already logged in, log out and log back in. It may ask you to fill in a captcha. Complete the captcha and finish logging in. After successfully logging in on your browser, run the script again, and it should work. You may need to repeat this step several times if the issue persists. Adding a captcha solver to the script is being considered but not currently implemented. [Issue #2](https://github.com/RileyXX/IMDB-Trakt-Syncer/issues/2)
 - Due to IMDB's lack of API and rating import ability, this script uses an unconventional method that mimics using a web browser to set ratings on IMDB. Therefore, there are many points of failure that could arise. The script will be updated as best as possible.
+
+## Running the Tests
+```
+python -m unittest discover -s tests -t .
+```
+_The tests use only the Python standard library and never contact Trakt or IMDB._
 
 ## Screenshot
 ![Demo](https://i.imgur.com/QXCtGrr.png)

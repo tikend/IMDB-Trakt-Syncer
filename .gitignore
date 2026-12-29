@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Written next to the code when run from source
+credentials.txt
+log.txt
+*.csv
+IMDBTraktSyncer/Chrome/
+IMDBTraktSyncer/Chromium/

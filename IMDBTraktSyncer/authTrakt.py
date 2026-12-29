@@ -34,7 +34,7 @@ def authenticate(client_id, client_secret, refresh_token=None):
         print('Trakt session expired. Please authorize this application again.')
 
     response = EH.make_trakt_request(
-        'https://api.trakt.tv/oauth/device/code', headers=headers,
+        'https://auth.trakt.tv/oauth/device/code', headers=headers,
         payload={'client_id': client_id}
     )
     if response is None or response.status_code != 200:
@@ -69,7 +69,7 @@ def authenticate(client_id, client_secret, refresh_token=None):
         try:
             # Poll directly: 400 means pending, and 429 changes the polling interval.
             response = requests.post(
-                'https://api.trakt.tv/oauth/device/token', headers=headers,
+                'https://auth.trakt.tv/oauth/device/token', headers=headers,
                 json=payload, timeout=min(20, remaining)
             )
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):

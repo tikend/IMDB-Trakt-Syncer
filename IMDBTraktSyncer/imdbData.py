@@ -15,6 +15,13 @@ from IMDBTraktSyncer import errorLogger as EL
 class PageLoadException(Exception):
     pass
 
+def parse_created_date(row, header_index):
+    """Return the 'Created' date in Trakt's format, or None when IMDb did not provide one."""
+    created = row[header_index['Created']] if 'Created' in header_index else ''
+    if not created:
+        return None
+    return datetime.strptime(created, '%Y-%m-%d').strftime('%Y-%m-%dT%H:%M:%S.000Z')
+
 def click_imdb_export(driver, wait):
     """Support the standalone Export button and the Actions menu layout."""
     controls = "//*[self::button or self::a or @role='button' or @role='menuitem']"
@@ -260,12 +267,7 @@ def get_imdb_watchlist(driver, wait, directory):
                 year = row[header_index['Year']]
                 year = int(year) if year else None
                 imdb_id = row[header_index['Const']]
-                if 'Created' in header_index and row[header_index['Created']]:
-                    date_added = datetime.strptime(
-                        row[header_index['Created']], '%Y-%m-%d'
-                    ).strftime('%Y-%m-%dT%H:%M:%S.000Z')
-                else:
-                    date_added = datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.000Z')
+                date_added = parse_created_date(row, header_index)
                 media_type = row[header_index['Title Type']]
                 if media_type in ["TV Series", "TV Mini Series"]:
                     media_type = "show"
@@ -418,12 +420,7 @@ def get_imdb_checkins(driver, wait, directory):
                 year = row[header_index['Year']]
                 year = int(year) if year else None
                 imdb_id = row[header_index['Const']]
-                if 'Created' in header_index and row[header_index['Created']]:
-                    date_added = datetime.strptime(
-                        row[header_index['Created']], '%Y-%m-%d'
-                    ).strftime('%Y-%m-%dT%H:%M:%S.000Z')
-                else:
-                    date_added = datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.000Z')
+                date_added = parse_created_date(row, header_index)
                 media_type = row[header_index['Title Type']]
                 if media_type in ["TV Series", "TV Mini Series"]:
                     media_type = "show"
@@ -440,7 +437,7 @@ def get_imdb_checkins(driver, wait, directory):
                         'Year': year,
                         'IMDB_ID': imdb_id,
                         'Date_Added': date_added,
-                        'WatchedAt': date_added,
+                        'WatchedAt': date_added or 'unknown',  # Trakt accepts 'unknown' as a watch date
                         'Type': media_type
                     })
                         

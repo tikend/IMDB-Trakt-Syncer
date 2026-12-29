@@ -1,7 +1,11 @@
-import xml.etree.ElementTree as ET
+import re
 import urllib.request
 import subprocess
 import sys
+
+# This fork is not on PyPI; upgrading from there would replace it with the unmaintained original
+REPOSITORY = "https://github.com/tikend/IMDB-Trakt-Syncer"
+PUBLISHED_PROJECT_FILE = "https://raw.githubusercontent.com/tikend/IMDB-Trakt-Syncer/main/pyproject.toml"
 
 def get_installed_version():
     try:
@@ -23,13 +27,10 @@ def get_installed_version():
 
 def get_latest_version():
     try:
-        with urllib.request.urlopen("https://pypi.org/rss/project/imdbtraktsyncer/releases.xml") as response:
-            xml_data = response.read()
-        root = ET.fromstring(xml_data)
-        for item in root.findall('./channel/item'):
-            title = item.find('title').text
-            if title:
-                return title
+        with urllib.request.urlopen(PUBLISHED_PROJECT_FILE, timeout=20) as response:
+            project_file = response.read().decode('utf-8')
+        match = re.search(r'^version\s*=\s*"([^"]+)"', project_file, re.MULTILINE)
+        return match.group(1) if match else None
     except Exception as e:
         print(f"Error retrieving latest version: {e}")
         return None
@@ -53,7 +54,7 @@ def checkVersion():
 
     if compare_versions(installed_version, latest_version):
         print(f"A new version of IMDBTraktSyncer is available: {latest_version} (installed: {installed_version}).")
-        print("To update use: python -m pip install IMDBTraktSyncer --upgrade")
-        print("Documentation: https://github.com/RileyXX/IMDB-Trakt-Syncer/releases")
+        print(f"To update use: python -m pip install --upgrade git+{REPOSITORY}.git")
+        print(f"Documentation: {REPOSITORY}")
     # else:
         # print(f"IMDBTraktSyncer is up to date (installed: {installed_version})")
