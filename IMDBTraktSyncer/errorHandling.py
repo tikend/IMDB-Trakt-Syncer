@@ -153,6 +153,32 @@ def get_trakt_message(status_code):
     }
     return error_messages.get(status_code, "Unknown error")
 
+VERIFICATION_TITLES = ("human verification", "confirm you are human")
+VERIFICATION_SELF_PASS_SECONDS = 10  # IMDb sometimes clears the check without the user
+VERIFICATION_TIMEOUT_SECONDS = 300
+
+def is_verification_page(driver):
+    """Tell whether IMDb is showing, or still loading (status 202), its human verification check."""
+    title = driver.title.lower()
+    if any(text in title for text in VERIFICATION_TITLES):
+        return True
+    return driver.execute_script(
+        "return (window.performance.getEntriesByType('navigation')[0] || {}).responseStatus;"
+    ) == 202
+
+def verification_finished(driver, timeout):
+    """Wait for IMDb to replace the check with the requested page. Returns False on timeout."""
+    from selenium.webdriver.support.ui import WebDriverWait
+    try:
+        # Scripts can fail while the page is being replaced, so keep polling until the timeout
+        WebDriverWait(driver, timeout, ignored_exceptions=[WebDriverException]).until(
+            lambda d: not is_verification_page(d)
+            and d.execute_script("return document.readyState;") == "complete"
+        )
+        return True
+    except TimeoutException:
+        return False
+
 def show_browser_for_verification(driver, wait, url):
     """Reopen headless Chrome visibly using its existing profile and options."""
     from copy import deepcopy
@@ -204,17 +230,11 @@ def get_page_with_retries(url, driver, wait, total_wait_time=180, initial_wait_t
             driver.get(url)
 
             # IMDb can require a manual challenge before serving the requested page.
-            if "human verification" in driver.title.lower():
+            if is_verification_page(driver) and not verification_finished(driver, VERIFICATION_SELF_PASS_SECONDS):
                 driver, wait = show_browser_for_verification(driver, wait, driver.current_url)
                 print("   - IMDb requires human verification. Complete the challenge in the Chrome window.")
                 print("   - Waiting up to 5 minutes for verification...")
-                try:
-                    from selenium.webdriver.support.ui import WebDriverWait
-                    WebDriverWait(driver, 300).until(
-                        lambda d: "human verification" not in d.title.lower()
-                        and d.execute_script("return document.readyState;") == "complete"
-                    )
-                except TimeoutException:
+                if not verification_finished(driver, VERIFICATION_TIMEOUT_SECONDS):
                     print("   - IMDb verification was not completed. Run the script again and complete the challenge in Chrome.")
                     return False, None, driver.current_url, driver, wait
 

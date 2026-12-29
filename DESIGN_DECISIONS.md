@@ -28,3 +28,15 @@
 **Consequences.**
 - An IMDb list that is really empty also stops the sync until the tool can recognize IMDb's empty-list page.
 - Missing dates are kept as unknown (`watched_at: "unknown"` on Trakt), never replaced with today's date.
+
+## DD-003 — Run Chrome in a visible window
+
+**Decision.** `get_browser_type()` returns `headless = False`, and the user completes IMDb's human verification in that window.
+
+**Context.** On 2026-12-29 IMDb answered hidden Chrome with 403 and visible Chrome with a "Let's confirm you are human" page.
+
+**Alternatives.**
+- Hidden Chrome with a normal browser's user agent, as upstream did: it disguises automation to get around IMDb's check, and breaks whenever the check changes.
+
+**Consequences.**
+- A window is open during every sync, and unattended runs can stop at the verification page.

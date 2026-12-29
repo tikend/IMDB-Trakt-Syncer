@@ -9,4 +9,6 @@ credentials.txt
 log.txt
 *.csv
 IMDBTraktSyncer/Chrome/
+IMDBTraktSyncer/Chromedriver/
+IMDBTraktSyncer/*.zip
 IMDBTraktSyncer/Chromium/

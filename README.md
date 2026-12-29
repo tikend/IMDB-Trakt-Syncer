@@ -5,7 +5,7 @@
 > Changes since 3.6.9:
 > - Trakt sign-in uses a device code on `auth.trakt.tv` (based on upstream PR #228).
 > - IMDb exports work with the new Actions menu, and the sync stops if a list cannot be read (PR #228). An IMDb list that is really empty also stops the sync for now.
-> - If IMDb asks for human verification, a Chrome window opens so you can complete it (PR #228).
+> - Chrome runs in a visible window, because IMDb blocks hidden Chrome. If IMDb asks for human verification, complete it there within five minutes. Scheduled runs need you to be signed in to the desktop.
 > - All pages of the Trakt watchlist and ratings are read, not just the first.
 > - `mark_rated_as_watched` no longer syncs the full watch history (PR #226).
 > - IMDb items without a date are accepted (PR #216); check-ins are sent to Trakt with an `unknown` watch date.

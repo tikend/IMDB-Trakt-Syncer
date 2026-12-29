@@ -22,7 +22,8 @@ def get_browser_type():
     
     # Run headless setting
     # Valid options: True or False
-    headless = True
+    # IMDb refuses hidden Chrome (403) and asks visible Chrome for human verification
+    headless = False
     
     return browser_type, headless
 
