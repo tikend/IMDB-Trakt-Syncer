@@ -86,12 +86,11 @@ def prompt_get_credentials():
         values["trakt_refresh_token"] = refresh_token
         values["trakt_token_expires"] = expiration_time
 
-    # Merge updated credentials back into the file data
-    file_data.update(values)
-
-    # Save updated credentials back to the file
-    with open(file_path, 'w', encoding='utf-8') as f:
-        json.dump(file_data, f, indent=4, separators=(', ', ': '))
+    # Save only when something changed: this runs on every Trakt request, and an interrupted write damages the file
+    updated_data = {**file_data, **values}
+    if updated_data != file_data:
+        with open(file_path, 'w', encoding='utf-8') as f:
+            json.dump(updated_data, f, indent=4, separators=(', ', ': '))
 
     # Return the credentials
     return values["trakt_client_id"], values["trakt_client_secret"], values["trakt_access_token"], values["trakt_refresh_token"], values["imdb_username"], values["imdb_password"]

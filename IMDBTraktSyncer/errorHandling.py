@@ -7,7 +7,9 @@ import inspect
 import json
 import re
 from datetime import datetime, timedelta
-from selenium.common.exceptions import WebDriverException, TimeoutException
+from selenium.common.exceptions import (
+    NoSuchElementException, StaleElementReferenceException, TimeoutException, WebDriverException
+)
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -145,6 +147,40 @@ def make_trakt_request(url, headers=None, params=None, payload=None, max_retries
     print(f" - {error_message}")
     EL.logger.error(error_message)
     return None
+
+TRAKT_TYPES = ("movie", "show", "episode")
+
+def find_trakt_type(imdb_id):
+    """Return the type Trakt files this IMDb title under, or None when Trakt does not have it."""
+    response = make_trakt_request(f"https://api.trakt.tv/search/imdb/{imdb_id}")
+    if response is None or response.status_code != 200:
+        return None
+    return next((result["type"] for result in response.json() if result.get("type") in TRAKT_TYPES), None)
+
+def post_trakt_item(url, imdb_id, item_type, fields):
+    """Send one title to a Trakt sync address. Trakt accepts unknown titles too, but lists them as not found."""
+    group = f"{item_type}s"
+    response = make_trakt_request(url, payload={group: [{"ids": {"imdb": imdb_id}, **fields}]})
+    if response is None or response.status_code not in [200, 201, 204]:
+        return "failed"
+    if response.status_code == 204:
+        return "saved"
+    not_found = response.json().get("not_found") or {}
+    return "not on Trakt" if any(not_found.values()) else "saved"
+
+def send_to_trakt(url, item, **fields):
+    """Send one title to Trakt. Returns "saved", "not on Trakt" or "failed"."""
+    result = post_trakt_item(url, item["IMDB_ID"], item["Type"], fields)
+    if result != "not on Trakt":
+        return result
+
+    # IMDb and Trakt can disagree on the type, for example movie or mini series
+    trakt_type = find_trakt_type(item["IMDB_ID"])
+    if trakt_type in (None, item["Type"]):
+        return result
+    if trakt_type == "show" and url.endswith("/sync/history"):
+        return result  # Adding a show would mark all its episodes as watched
+    return post_trakt_item(url, item["IMDB_ID"], trakt_type, fields)
 
 def get_trakt_message(status_code):
     error_messages = {
@@ -580,6 +616,18 @@ def imdb_rating_action(existing_rating, wanted_rating, trakt_is_newer):
     if existing_rating is None or trakt_is_newer:
         return "rate"
     return "keep"
+
+def shown_imdb_rating(driver):
+    """Return the user's rating shown on an IMDb title page, or None while there is none."""
+    try:
+        score = driver.find_element("css selector", '[data-testid="hero-rating-bar__user-rating__score"] span')
+        return int(score.get_attribute("textContent").strip())
+    except (NoSuchElementException, StaleElementReferenceException, ValueError):
+        return None
+
+def wait_for_imdb_rating(wait, rating):
+    """Wait until IMDb shows the rating that was just submitted. Raises TimeoutException if it never does."""
+    wait.until(lambda driver: shown_imdb_rating(driver) == rating)
 
 def filter_items(source_list, target_list, key="IMDB_ID"):
     """

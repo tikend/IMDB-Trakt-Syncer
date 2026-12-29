@@ -501,40 +501,8 @@ def main():
                     for item in trakt_watchlist_to_set:
                         item_count += 1
                         
-                        imdb_id = item['IMDB_ID']
-                        media_type = item['Type']  # 'movie', 'show', or 'episode'
-
-                        url = f"https://api.trakt.tv/sync/watchlist"
-
-                        data = {
-                            "movies": [],
-                            "shows": [],
-                            "episodes": []
-                        }
-
-                        if media_type == 'movie':
-                            data['movies'].append({
-                                "ids": {
-                                    "imdb": imdb_id
-                                }
-                            })
-                        elif media_type == 'show':
-                            data['shows'].append({
-                                "ids": {
-                                    "imdb": imdb_id
-                                }
-                            })
-                        elif media_type == 'episode':
-                            data['episodes'].append({
-                                "ids": {
-                                    "imdb": imdb_id
-                                }
-                            })
-                        else:
-                            data = None
-
-                        if data:
-                            response = EH.make_trakt_request(url, payload=data)
+                        if item['Type'] in EH.TRAKT_TYPES:
+                            result = EH.send_to_trakt("https://api.trakt.tv/sync/watchlist", item)
                             
                             season_number = item.get('SeasonNumber')
                             episode_number = item.get('EpisodeNumber')
@@ -545,9 +513,10 @@ def main():
                             else:
                                 episode_title = ''
                             
-                            if response and response.status_code in [200, 201, 204]:
+                            if result == "saved":
                                 print(f" - Added {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) to Trakt Watchlist ({item['IMDB_ID']})")
-                                
+                            elif result == "not on Trakt":
+                                print(f" - Not on Trakt, skipped {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) ({item['IMDB_ID']})")
                             else:
                                 error_message = f"Failed to add {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) to Trakt Watchlist ({item['IMDB_ID']})"
                                 print(f"   - {error_message}")
@@ -661,42 +630,8 @@ def main():
                     # Loop through your data table and rate each item on Trakt
                     for item in trakt_ratings_to_set:
                         item_count += 1
-                        if item["Type"] == "show":
-                            # This is a TV show
-                            data = {
-                                "shows": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    },
-                                    "rating": item["Rating"]
-                                }]
-                            }
-                        elif item["Type"] == "movie":
-                            # This is a movie
-                            data = {
-                                "movies": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    },
-                                    "rating": item["Rating"]
-                                }]
-                            }
-                        elif item["Type"] == "episode":
-                            # This is an episode
-                            data = {
-                                "episodes": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    },
-                                    "rating": item["Rating"]
-                                }]
-                            }
-                        else:
-                            data = None
-                        
-                        if data:
-                            # Make the API call to rate the item
-                            response = EH.make_trakt_request(rate_url, payload=data)
+                        if item['Type'] in EH.TRAKT_TYPES:
+                            result = EH.send_to_trakt(rate_url, item, rating=item['Rating'])
                             
                             season_number = item.get('SeasonNumber')
                             episode_number = item.get('EpisodeNumber')
@@ -707,8 +642,10 @@ def main():
                             else:
                                 episode_title = ''
                             
-                            if response and response.status_code in [200, 201, 204]:
+                            if result == "saved":
                                 print(f" - Rated {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}): {item['Rating']}/10 on Trakt ({item['IMDB_ID']})")
+                            elif result == "not on Trakt":
+                                print(f" - Not on Trakt, skipped {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) ({item['IMDB_ID']})")
                             else:
                                 error_message = f"Failed rating {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}): {item['Rating']}/10 on Trakt ({item['IMDB_ID']})"
                                 print(f"   - {error_message}")
@@ -779,6 +716,7 @@ def main():
                                     driver.execute_script("arguments[0].click();", rating_option_element)
                                     submit_element = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, 'button.ipc-rating-prompt__rate-button')))
                                     driver.execute_script("arguments[0].click();", submit_element)
+                                    EH.wait_for_imdb_rating(wait, item["Rating"])
                                     time.sleep(1)
                                     
                                     print(f' - Rated {item["Type"]}: ({i} of {len(imdb_ratings_to_set)}) {episode_title}{item["Title"]}{year_str}: {item["Rating"]}/10 on IMDB ({item["IMDB_ID"]})')
@@ -984,40 +922,8 @@ def main():
                     # Loop through the items to remove from the watchlist
                     for item in trakt_watchlist_items_to_remove:
                         item_count += 1
-                        if item["Type"] == "show":
-                            # This is a TV show
-                            data = {
-                                "shows": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    }
-                                }]
-                            }
-                        elif item["Type"] == "movie":
-                            # This is a movie
-                            data = {
-                                "movies": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    }
-                                }]
-                            }
-                        elif item["Type"] == "episode":
-                            
-                            # This is an episode
-                            data = {
-                                "episodes": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    }
-                                }]
-                            }
-                        else:
-                            data = None
-
-                        if data:
-                            # Make the API call to remove the item from the watchlist
-                            response = EH.make_trakt_request(remove_url, payload=data)
+                        if item['Type'] in EH.TRAKT_TYPES:
+                            result = EH.send_to_trakt(remove_url, item)
 
                             season_number = item.get('SeasonNumber')
                             episode_number = item.get('EpisodeNumber')
@@ -1028,8 +934,10 @@ def main():
                             else:
                                 episode_title = ''
                                                         
-                            if response and response.status_code in [200, 201, 204]:
+                            if result == "saved":
                                 print(f" - Removed {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) from Trakt Watchlist ({item['IMDB_ID']})")
+                            elif result == "not on Trakt":
+                                print(f" - Not on Trakt, skipped {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) ({item['IMDB_ID']})")
                             else:
                                 error_message = f"Failed removing {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) from Trakt Watchlist ({item['IMDB_ID']})"
                                 print(f"   - {error_message}")
@@ -1148,49 +1056,9 @@ def main():
                     for item in trakt_watch_history_to_set:
                         item_count += 1
                         
-                        # Initialize the data variable for the current item
-                        data = None
-                        
-                        if item["Type"] == "movie":
-                            # This is a movie
-                            data = {
-                                "movies": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    },
-                                    "watched_at": item["WatchedAt"]  # Mark when the movie was watched
-                                }]
-                            }
-                        
-                        elif item["Type"] == "episode":
-                        
-                            # This is an episode                                
-                            data = {
-                                "episodes": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    },
-                                    "watched_at": item["WatchedAt"]  # Mark when the episode was watched
-                                }]
-                            }
-                        
-                        '''
-                        # Skip adding shows, because it will mark all episodes as watched
-                        elif item["Type"] == "show":
-                            # This is an episode
-                            data = {
-                                "shows": [{
-                                    "ids": {
-                                        "imdb": item["IMDB_ID"]
-                                    },
-                                    "watched_at": item["WatchedAt"]  # Mark when the episode was watched
-                                }]
-                            }
-                        '''
-                        
-                        if data:
-                            # Make the API call to mark the item as watched
-                            response = EH.make_trakt_request(watch_history_url, payload=data)
+                        # Skip shows, because adding one would mark all its episodes as watched
+                        if item['Type'] in ('movie', 'episode'):
+                            result = EH.send_to_trakt(watch_history_url, item, watched_at=item['WatchedAt'])
                             
                             season_number = item.get('SeasonNumber')
                             episode_number = item.get('EpisodeNumber')
@@ -1203,9 +1071,10 @@ def main():
                             
                             year_str = f' ({item["Year"]})' if item["Year"] is not None else '' # sometimes year is None for episodes from trakt so remove it from the print string
                             
-                            if response and response.status_code in [200, 201, 204]:
+                            if result == "saved":
                                 print(f" - Adding {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) to Trakt Watch History ({item['IMDB_ID']})")
-                            
+                            elif result == "not on Trakt":
+                                print(f" - Not on Trakt, skipped {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) ({item['IMDB_ID']})")
                             else:
                                 error_message = f"Failed to add {item['Type']} ({item_count} of {num_items}): {episode_title}{item['Title']} ({item['Year']}) to Trakt Watch History ({item['IMDB_ID']})"
                                 print(f"   - {error_message}")
