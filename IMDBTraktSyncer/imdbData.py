@@ -571,6 +571,8 @@ def get_imdb_reviews(driver, wait, directory):
                 EL.logger.error(error_message, exc_info=True)
                 break
     
+    except EH.VerificationNotCompleted:
+        raise
     except Exception as e:
         errors_found_getting_imdb_reviews = True
         error_message = f"Exception occurred while getting IMDB reviews: {type(e)}"

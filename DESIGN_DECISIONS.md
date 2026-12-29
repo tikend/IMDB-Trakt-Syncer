@@ -40,3 +40,4 @@
 
 **Consequences.**
 - A window is open during every sync, and unattended runs can stop at the verification page.
+- A check that nobody completes within five minutes ends the whole sync, because every next page would show it too. The next run continues with the remaining items. IMDb language or reference view settings that the sync changed temporarily are not restored in that case.

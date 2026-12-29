@@ -1352,9 +1352,7 @@ def main():
             print("IMDBTraktSyncer Complete")
         
         except Exception as e:
-            error_message = "An error occurred while running the script."
-            EH.report_error(error_message)
-            EL.logger.error(error_message, exc_info=True)
+            EH.report_sync_error(e)
             
             # Close the driver and stop the service if they were initialized
             if 'driver' in locals() and driver is not None:

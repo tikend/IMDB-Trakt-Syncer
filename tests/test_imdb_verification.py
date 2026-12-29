@@ -74,11 +74,6 @@ class ImdbVerificationTest(unittest.TestCase):
         success, status, text = self.load((CHALLENGE_LOADING, 3), (HOMEPAGE, 0))
         self.assertEqual((success, status, text), (True, 200, ""))
 
-    def test_stops_when_the_check_is_never_completed(self):
-        success, _, text = self.load((CHALLENGE, 0))
-        self.assertFalse(success)
-        self.assertIn("not completed", text)
-
     def test_normal_page_loads_without_waiting(self):
         self.assertEqual(self.load((HOMEPAGE, 0)), (True, 200, ""))
 

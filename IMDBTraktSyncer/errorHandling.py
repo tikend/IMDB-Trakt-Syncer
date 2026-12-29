@@ -17,6 +17,16 @@ from IMDBTraktSyncer import errorLogger as EL
 class PageLoadException(Exception):
     pass
 
+class VerificationNotCompleted(Exception):
+    """Nobody completed IMDb's human check. Ends the whole sync, because every next page would show it too."""
+
+    def __init__(self):
+        super().__init__(
+            "Sync stopped: IMDb's human verification was not completed. "
+            "Run the sync again and complete the check in the Chrome window. "
+            "Items that were already synced are kept; the next run continues with the rest."
+        )
+
 def report_error(error_message):
     github_issue_url = "https://github.com/RileyXX/IMDB-Trakt-Syncer/issues/new?template=bug_report.yml"
     traceback_info = traceback.format_exc()
@@ -29,6 +39,16 @@ def report_error(error_message):
     print("-" * 50)
     print(f"Submit the error here: {github_issue_url}")
     print("-" * 50)
+
+def report_sync_error(error):
+    """Tell the user why the sync ended. Call from the except block that caught the error."""
+    if isinstance(error, VerificationNotCompleted):
+        print(f"\n{error}")
+        EL.logger.error(str(error))
+        return
+    error_message = "An error occurred while running the script."
+    report_error(error_message)
+    EL.logger.error(error_message, exc_info=True)
 
 def make_trakt_request(url, headers=None, params=None, payload=None, max_retries=5):
 
@@ -235,8 +255,7 @@ def get_page_with_retries(url, driver, wait, total_wait_time=180, initial_wait_t
                 print("   - IMDb requires human verification. Complete the challenge in the Chrome window.")
                 print("   - Waiting up to 5 minutes for verification...")
                 if not verification_finished(driver, VERIFICATION_TIMEOUT_SECONDS):
-                    print("   - IMDb verification was not completed. Run the script again and complete the challenge in Chrome.")
-                    return False, None, driver.current_url, driver, wait
+                    raise VerificationNotCompleted()
                 print("   - Verification passed. Continuing; leave the Chrome window open until the sync finishes.")
 
                 if getattr(driver, '_syncer_minimize_after_verification', False):
@@ -450,6 +469,8 @@ def resolve_imdb_id_with_driver(imdb_id, driver, wait):
         final_imdb_id = resolved_url.split("/title/")[1].split("/")[0]
         return final_imdb_id, driver, wait
 
+    except VerificationNotCompleted:
+        raise
     except Exception as e:
         print(f"Error resolving IMDB_ID {imdb_id}: {e}")
         return imdb_id, driver, wait  # Return the original ID if an error occurs
