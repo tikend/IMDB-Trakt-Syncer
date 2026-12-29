@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from IMDBTraktSyncer import errorHandling as EH
 from IMDBTraktSyncer import errorLogger as EL
 
+FILE_RELEASE_TIMEOUT_SECONDS = 30
+
 class PageLoadException(Exception):
     pass
 
@@ -154,6 +156,18 @@ def grant_permissions_and_rename_file(src_path, dest_name):
     except Exception as e:
         print(f"Error while renaming file {src_path} to {dest_name}: {e}")
         
+def replace_when_released(source_path, target_path):
+    """Rename a download, waiting while Chrome or antivirus still has it open. Raises PermissionError on timeout."""
+    deadline = time.monotonic() + FILE_RELEASE_TIMEOUT_SECONDS
+    while True:
+        try:
+            os.replace(source_path, target_path)
+            return
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+        time.sleep(1)
+
 def download_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value):
     """
     Download IMDB Exports and rename files with correct permissions.
@@ -228,7 +242,7 @@ def download_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ra
             if downloaded_file is None:
                 raise RuntimeError("No new CSV download completed within 120 seconds.")
             # Rename directly so filesystem failures stop the sync instead of being ignored.
-            os.replace(downloaded_file, os.path.join(directory, file_name))
+            replace_when_released(downloaded_file, os.path.join(directory, file_name))
         except Exception as exc:
             raise RuntimeError(
                 "Could not download IMDb export {}. Sync stopped.".format(file_name)
