@@ -26,7 +26,7 @@
 - Warn and continue, as upstream did: it led to stale exports and repeated writes on every run.
 
 **Consequences.**
-- An IMDb list that is really empty also stops the sync until the tool can recognize IMDb's empty-list page.
+- A list counts as empty only when its IMDb page says "This list is empty." and shows no titles. If IMDb changes that text, an empty list stops the sync again.
 - Missing dates are kept as unknown (`watched_at: "unknown"` on Trakt), never replaced with today's date.
 
 ## DD-003 — Run Chrome in a visible window

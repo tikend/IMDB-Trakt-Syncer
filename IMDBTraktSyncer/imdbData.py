@@ -52,58 +52,64 @@ def click_imdb_export(driver, wait):
     time.sleep(3)
 
 
+def is_imdb_list_empty(wait):
+    """Tell whether IMDb states that the opened list is empty. False when the page shows titles or neither."""
+    def read_page(driver):
+        if driver.find_elements(By.CSS_SELECTOR, ".ipc-metadata-list-summary-item"):
+            return "titles"
+        if driver.find_elements(By.XPATH, "//*[normalize-space(text())='This list is empty.']"):
+            return "empty"
+        return False
+
+    try:
+        return wait.until(read_page) == "empty"
+    except TimeoutException:
+        return False
+
+def write_empty_exports(directory, empty_files):
+    """Write exports without titles, replacing files that an earlier run may have left behind."""
+    columns = ["Const", "Title", "Year", "Title Type", "Created", "Your Rating", "Date Rated"]
+    for file_name in empty_files:
+        with open(os.path.join(directory, file_name), 'w', encoding='utf-8', newline='') as file:
+            csv.writer(file).writerow(columns)
+
 def generate_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value):
     # Generate IMDB .csv exports
     if not any((sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value)):
-        return driver, wait
+        return driver, wait, set()
   
-    # Generate watchlist export if sync_watchlist_value is True
+    lists = []
     if sync_watchlist_value or remove_watched_from_watchlists_value:
-        success, status_code, url, driver, wait = EH.get_page_with_retries('https://www.imdb.com/list/watchlist', driver, wait)
-        if not success:
-            # Page failed to load, raise an exception
-            raise PageLoadException(f"Failed to load page. Status code: {status_code}. URL: {url}")
-
-        try:
-            click_imdb_export(driver, wait)
-        except TimeoutException as exc:
-            raise RuntimeError(
-                "Unable to find or use the IMDb watchlist Export button. "
-                "Check the list in the Chrome window and try exporting it manually. "
-                "Sync stopped because the list contents could not be verified."
-            ) from exc
-    
-    # Generate ratings export if sync_ratings_value is True
+        lists.append(("watchlist", "watchlist", "watchlist.csv"))
     if sync_ratings_value or mark_rated_as_watched_value:
-        success, status_code, url, driver, wait = EH.get_page_with_retries('https://www.imdb.com/list/ratings', driver, wait)
-        if not success:
-            # Page failed to load, raise an exception
-            raise PageLoadException(f"Failed to load page. Status code: {status_code}. URL: {url}")
-        try:
-            click_imdb_export(driver, wait)
-        except TimeoutException as exc:
-            raise RuntimeError(
-                "Unable to find or use the IMDb ratings Export button. "
-                "Check the list in the Chrome window and try exporting it manually. "
-                "Sync stopped because the list contents could not be verified."
-            ) from exc
-    
-    # Generate checkins export if sync_watch_history_value is True
+        lists.append(("ratings", "ratings", "ratings.csv"))
     if sync_watch_history_value or remove_watched_from_watchlists_value or mark_rated_as_watched_value:
-        success, status_code, url, driver, wait = EH.get_page_with_retries('https://www.imdb.com/list/checkins', driver, wait)
+        lists.append(("checkins", "check-ins", "checkins.csv"))
+
+    empty_files = set()
+    for page, label, file_name in lists:
+        success, status_code, url, driver, wait = EH.get_page_with_retries(f'https://www.imdb.com/list/{page}', driver, wait)
         if not success:
             # Page failed to load, raise an exception
             raise PageLoadException(f"Failed to load page. Status code: {status_code}. URL: {url}")
+
+        if is_imdb_list_empty(wait):
+            print(f" - Your IMDB {label} list is empty")
+            empty_files.add(file_name)
+            continue
 
         try:
             click_imdb_export(driver, wait)
         except TimeoutException as exc:
             raise RuntimeError(
-                "Unable to find or use the IMDb check-ins Export button. "
+                f"Unable to find or use the IMDb {label} Export button. "
                 "Check the list in the Chrome window and try exporting it manually. "
                 "Sync stopped because the list contents could not be verified."
             ) from exc
-    
+
+    if len(empty_files) == len(lists):
+        return driver, wait, empty_files
+
     # Wait for export processing to finish
     # Function to check if any summary item contains "in progress"
     def check_in_progress(summary_items):
@@ -138,7 +144,7 @@ def generate_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ra
     else:
         raise TimeoutError("IMDB data processing did not complete within the allotted 20 minutes.")
     
-    return driver, wait
+    return driver, wait, empty_files
     
 def grant_permissions_and_rename_file(src_path, dest_name):
     """
@@ -168,12 +174,21 @@ def replace_when_released(source_path, target_path):
                 raise
         time.sleep(1)
 
-def download_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value):
+def download_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value, empty_files=()):
     """
     Download IMDB Exports and rename files with correct permissions.
+    Lists in empty_files have no export on IMDb and are written as files without titles.
     """
     if not any((sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value)):
         return driver, wait
+
+    needs_watchlist = (sync_watchlist_value or remove_watched_from_watchlists_value) and "watchlist.csv" not in empty_files
+    needs_ratings = (sync_ratings_value or mark_rated_as_watched_value) and "ratings.csv" not in empty_files
+    needs_checkins = (sync_watch_history_value or remove_watched_from_watchlists_value or mark_rated_as_watched_value) and "checkins.csv" not in empty_files
+    write_empty_exports(directory, empty_files)
+    if not any((needs_watchlist, needs_ratings, needs_checkins)):
+        return driver, wait
+
     # Load page
     success, status_code, url, driver, wait = EH.get_page_with_retries('https://www.imdb.com/exports/', driver, wait)
     if not success:
@@ -200,17 +215,17 @@ def download_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ra
         return None
 
     # Find download buttons
-    watchlist_csv_link = find_button("watchlist") if sync_watchlist_value or remove_watched_from_watchlists_value else None
-    ratings_csv_link = find_button("ratings") if sync_ratings_value or mark_rated_as_watched_value else None
-    checkins_csv_link = find_button("check-ins") if sync_watch_history_value or remove_watched_from_watchlists_value or mark_rated_as_watched_value else None
+    watchlist_csv_link = find_button("watchlist") if needs_watchlist else None
+    ratings_csv_link = find_button("ratings") if needs_ratings else None
+    checkins_csv_link = find_button("check-ins") if needs_checkins else None
 
     # Every required export must be present before downloading any files.
     file_mappings = []
-    if sync_watchlist_value or remove_watched_from_watchlists_value:
+    if needs_watchlist:
         file_mappings.append((watchlist_csv_link, "watchlist.csv"))
-    if sync_ratings_value or mark_rated_as_watched_value:
+    if needs_ratings:
         file_mappings.append((ratings_csv_link, "ratings.csv"))
-    if sync_watch_history_value or remove_watched_from_watchlists_value or mark_rated_as_watched_value:
+    if needs_checkins:
         file_mappings.append((checkins_csv_link, "checkins.csv"))
     for csv_link, file_name in file_mappings:
         if csv_link is None:

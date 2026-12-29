@@ -286,11 +286,12 @@ def main():
             
             # Get IMDB Data
             print('Processing IMDB Data')
+            empty_files = set()
             if args.use_existing_imdb_exports:
                 print('Using existing IMDb exports. These should reflect your current lists.')
             else:
-                driver, wait = imdbData.generate_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value)
-            driver, wait = imdbData.download_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value)
+                driver, wait, empty_files = imdbData.generate_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value)
+            driver, wait = imdbData.download_imdb_exports(driver, wait, directory, sync_watchlist_value, sync_ratings_value, sync_watch_history_value, remove_watched_from_watchlists_value, mark_rated_as_watched_value, empty_files)
             if sync_watchlist_value or remove_watched_from_watchlists_value:
                 imdb_watchlist, imdb_watchlist_size, driver, wait = imdbData.get_imdb_watchlist(driver, wait, directory)
             if sync_ratings_value or mark_rated_as_watched_value:
