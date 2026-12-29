@@ -19,7 +19,7 @@ def prompt_get_credentials():
     # Default values for missing credentials
     default_values = {
         "trakt_client_id": "empty",
-        "trakt_client_secret": "empty",
+        "trakt_client_secret": "",  # Optional: Trakt does not issue one to new apps
         "trakt_access_token": "empty",
         "trakt_refresh_token": "empty",
         "trakt_token_expires": "empty",
@@ -51,7 +51,7 @@ def prompt_get_credentials():
                 print("\n")
                 print("***** TRAKT API SETUP *****")
                 print("Follow the instructions to setup your Trakt API application:")
-                print("  1. Login to Trakt and navigate to your API apps page: https://trakt.tv/oauth/applications")
+                print("  1. Login to Trakt and navigate to your API apps page: https://developer.trakt.tv/apps")
                 print("  2. Create a new API application named 'IMDBTraktSyncer'.")
                 print("  3. Use 'urn:ietf:wg:oauth:2.0:oob' as the Redirect URI.")
                 print("\n")

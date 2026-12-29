@@ -16,13 +16,15 @@ def _tokens(data):
 
 def authenticate(client_id, client_secret, refresh_token=None):
     headers = {'Content-Type': 'application/json'}
+    # Trakt no longer issues a client secret to new apps; only older apps have one to send
+    secret_field = {'client_secret': client_secret} if client_secret else {}
     if refresh_token:
         response = EH.make_trakt_request(
             'https://auth.trakt.tv/oauth/token', headers=headers,
             payload={
                 'refresh_token': refresh_token,
                 'client_id': client_id,
-                'client_secret': client_secret,
+                **secret_field,
                 'redirect_uri': 'urn:ietf:wg:oauth:2.0:oob',
                 'grant_type': 'refresh_token'
             }
@@ -52,7 +54,7 @@ def authenticate(client_id, client_secret, refresh_token=None):
     payload = {
         'code': device['device_code'],
         'client_id': client_id,
-        'client_secret': client_secret
+        **secret_field
     }
     terminal_errors = {
         404: 'The Trakt device code is invalid.',
