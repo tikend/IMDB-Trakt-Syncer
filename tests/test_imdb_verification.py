@@ -6,6 +6,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from IMDBTraktSyncer import checkChrome, errorHandling
 
 CHALLENGE_LOADING = (202, "")
+CHALLENGE_WITHOUT_TITLE = (405, "")
 CHALLENGE = (405, "Let's confirm you are human")
 OLD_CHALLENGE = (405, "Human Verification")
 HOMEPAGE = (200, "IMDb: Ratings, Reviews, and Where to Watch")
@@ -68,6 +69,14 @@ class ImdbVerificationTest(unittest.TestCase):
                 success, status, text = self.load((CHALLENGE_LOADING, 3), (challenge, 60), (HOMEPAGE, 0))
                 self.assertEqual((success, status), (True, 200))
                 self.assertIn("Complete the", text)
+                self.assertIn("Verification passed", text)
+
+    def test_waits_for_the_user_when_the_check_has_no_title_yet(self):
+        for before in ([], [(CHALLENGE_LOADING, 3)]):
+            with self.subTest(before=before):
+                success, status, text = self.load(
+                    *before, (CHALLENGE_WITHOUT_TITLE, 1), (CHALLENGE, 60), (HOMEPAGE, 0))
+                self.assertEqual((success, status), (True, 200))
                 self.assertIn("Verification passed", text)
 
     def test_check_that_passes_by_itself_does_not_ask_the_user(self):

@@ -210,17 +210,18 @@ def get_trakt_message(status_code):
     return error_messages.get(status_code, "Unknown error")
 
 VERIFICATION_TITLES = ("human verification", "confirm you are human")
+VERIFICATION_STATUSES = (202, 405)  # 202: still loading, 405: waiting for the user
 VERIFICATION_SELF_PASS_SECONDS = 10  # IMDb sometimes clears the check without the user
 VERIFICATION_TIMEOUT_SECONDS = 300
 
 def is_verification_page(driver):
-    """Tell whether IMDb is showing, or still loading (status 202), its human verification check."""
+    """Tell whether IMDb is showing, or still loading, its human verification check."""
     title = driver.title.lower()
     if any(text in title for text in VERIFICATION_TITLES):
         return True
     return driver.execute_script(
         "return (window.performance.getEntriesByType('navigation')[0] || {}).responseStatus;"
-    ) == 202
+    ) in VERIFICATION_STATUSES
 
 def verification_finished(driver, timeout):
     """Wait for IMDb to replace the check with the requested page. Returns False on timeout."""
